@@ -17,6 +17,11 @@ h2 { font-size: 14px; margin: 0 0 12px; text-transform: uppercase; letter-spacin
 .sub { color: var(--muted); font-size: 13px; margin: 0 0 14px; }
 .toolbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 6px; }
 .fileinfo { font-size: 13px; color: var(--muted); margin: 6px 0 0; }
+.tabs { display: flex; gap: 8px; border-bottom: 1px solid var(--border); margin-top: 16px; }
+.tab { border-radius: 6px 6px 0 0; border-bottom: 0; }
+.tab.active { background: var(--accent); color: var(--accent-text); border-color: var(--accent); font-weight: bold; }
+[role="tabpanel"] { padding-top: 16px; }
+[role="tabpanel"][hidden] { display: none; }
 .grid { display: grid; grid-template-columns: 1fr; gap: 16px; margin-top: 16px; }
 @media (min-width: 820px) { .grid { grid-template-columns: 1.15fr 1fr; } }
 .card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 16px; }
@@ -32,7 +37,6 @@ input, select, textarea {
 }
 textarea { resize: vertical; }
 input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent); outline-offset: 0; border-color: transparent; }
-input[readonly] { opacity: .75; }
 .hint { font-size: 12px; color: var(--muted); margin-top: 4px; }
 dl { display: grid; grid-template-columns: 1fr auto; gap: 9px 12px; margin: 0; }
 dt { color: var(--muted); }

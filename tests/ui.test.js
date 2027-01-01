@@ -23,6 +23,8 @@ function openPage() {
 test('opens the legacy file and adds a new 3 ply entry', async () => {
   const { w, d, fire, txt } = openPage();
   await wait(200);
+  assert.equal(d.getElementById('slno'), null);
+  assert.equal(d.querySelector('#entryPanel thead').textContent.includes('SLNO'), false);
   const buf = fs.readFileSync(path.join(__dirname, 'fixtures', 'legacy-formula.xlsx'));
   await w.loadFile({ name: 'legacy-formula.xlsx', arrayBuffer: async () => buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength) }, null);
   await wait(30);
@@ -41,5 +43,24 @@ test('opens the legacy file and adds a new 3 ply entry', async () => {
   await wait(100);
   assert.equal(d.querySelectorAll('#rows tr').length, 2);
   assert.match(txt('msg'), /Added row 2/);
+  assert.ok(Array.from(d.getElementById('product').options).some((option) => option.value === 'Test box'));
+  d.getElementById('companyTab').click();
+  assert.equal(d.getElementById('companyPanel').hidden, false);
+  assert.equal(d.getElementById('companyTab').getAttribute('aria-selected'), 'true');
+  d.querySelector('[data-open-company]').click();
+  for (const [id, value] of Object.entries({
+    cname: 'New customer',
+    caddr: '1 Test Road',
+    cgst: '123456789012345',
+    cphone: '1234567890',
+  })) d.getElementById(id).value = value;
+  d.getElementById('companyForm').dispatchEvent(new w.Event('submit', { bubbles: true, cancelable: true }));
+  await wait(30);
+  assert.equal(d.getElementById('company').value, 'New customer');
+  assert.equal(Array.from(d.getElementById('product').options).some((option) => option.value === 'Test box'), false);
+  fire('company', 'change', 'Megamarph');
+  assert.ok(Array.from(d.getElementById('product').options).some((option) => option.value === 'Test box'));
+  d.getElementById('entryTab').click();
+  assert.equal(d.getElementById('entryPanel').hidden, false);
   w.close();
 });

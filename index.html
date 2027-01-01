@@ -26,32 +26,31 @@
     <summary><strong>Getting started</strong></summary>
     <ol class="steps">
       <li>Open your Excel file, or start a new one.</li>
-      <li>Add your companies with <strong>+ Add company</strong>.</li>
+      <li>Open the <strong>Companies</strong> tab and choose <strong>+ Add company</strong>.</li>
       <li>Choose a company and product, fill in the box sizes, and choose <strong>Add entry</strong>.</li>
       <li>New entries save to your file automatically. Use <strong>Save</strong> after you edit or remove a row.</li>
     </ol>
   </details>
 
-  <div class="grid">
-    <form class="card" id="entryForm" autocomplete="off">
-      <h2>Enter a box</h2>
+  <div class="tabs" role="tablist" aria-label="Calculator sections">
+    <button type="button" class="tab active" id="entryTab" role="tab" aria-selected="true" aria-controls="entryPanel">Add entry</button>
+    <button type="button" class="tab" id="companyTab" role="tab" aria-selected="false" aria-controls="companyPanel">Companies</button>
+  </div>
+
+  <section id="entryPanel" role="tabpanel" aria-labelledby="entryTab">
+    <div class="grid">
+      <form class="card" id="entryForm" autocomplete="off">
+        <h2>Enter a box</h2>
       <fieldset id="fields">
         <div class="fields">
           <div>
-            <label for="slno">SLNO</label>
-            <input id="slno" readonly tabindex="-1">
-          </div>
-          <div></div>
-          <div>
             <label for="company">COMPANY</label>
             <select id="company"></select>
-            <div class="actions" style="margin-top:6px">
-              <button type="button" data-open-company disabled>+ Add company</button>
-            </div>
           </div>
           <div>
             <label for="product">PRODUCT</label>
             <select id="product"></select>
+            <div class="hint">Products load automatically for the selected company.</div>
             <input id="productNew" type="text" placeholder="Type new product name" hidden style="margin-top:6px">
           </div>
           <div>
@@ -190,10 +189,36 @@
         <dt class="key">REEL WEIGHT</dt><dd class="key" id="r_reelw">–</dd>
       </dl>
       <p class="note">REST is calculated from the liner and flute values for the chosen number of ply. Results appear once every field is filled in.</p>
-    </section>
-  </div>
+      </section>
+    </div>
 
-  <section class="card" style="margin-top:16px" aria-labelledby="compHead">
+    <section class="card table-card" aria-labelledby="tblHead">
+      <div class="table-head">
+        <h2 id="tblHead">Entries (<span id="count">0</span>)</h2>
+        <div class="table-tools">
+          <input id="filter" type="search" placeholder="Filter by company or product" aria-label="Filter entries">
+        </div>
+      </div>
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>COMPANY</th><th>PRODUCT</th><th>LENGTH</th><th>WIDTH</th><th>HEIGHT</th>
+              <th>L+W</th><th>DOCKLE</th><th>CUTTING SIZE</th><th>NO OF PLY</th><th>TOP</th>
+              <th>LINER1</th><th>FLUTE1</th><th>LINER2</th><th>FLUTE2</th><th>LINER3</th><th>FLUTE3</th>
+              <th>REST</th><th>TOTAL REST</th><th>TOTAL GSM</th><th>BOX WEIGHT</th><th>RELL REG</th>
+              <th>REEL WEIGHT</th><th>QTY REG</th><th></th>
+            </tr>
+          </thead>
+          <tbody id="rows"></tbody>
+        </table>
+        <div class="empty" id="empty">Open an Excel file or start a new one to begin.</div>
+      </div>
+    </section>
+  </section>
+
+  <section id="companyPanel" role="tabpanel" aria-labelledby="companyTab" hidden>
+  <section class="card table-card" aria-labelledby="compHead">
     <div class="table-head" style="padding:0">
       <h2 id="compHead">Companies (<span id="ccount">0</span>)</h2>
       <button type="button" class="primary" data-open-company disabled>+ Add company</button>
@@ -207,6 +232,7 @@
       </table>
       <div class="empty" id="companyEmpty">Open a file or start a new one to add companies.</div>
     </div>
+  </section>
   </section>
 
   <dialog id="companyDialog" aria-labelledby="dlgHead">
@@ -243,30 +269,6 @@
       <div class="msg" id="cmsg" aria-live="polite"></div>
     </form>
   </dialog>
-
-  <section class="card table-card" aria-labelledby="tblHead">
-    <div class="table-head">
-      <h2 id="tblHead">Entries (<span id="count">0</span>)</h2>
-      <div class="table-tools">
-        <input id="filter" type="search" placeholder="Filter by company or product" aria-label="Filter entries">
-      </div>
-    </div>
-    <div class="table-scroll">
-      <table>
-        <thead>
-          <tr>
-            <th>SLNO</th><th>COMPANY</th><th>PRODUCT</th><th>LENGTH</th><th>WIDTH</th><th>HEIGHT</th>
-            <th>L+W</th><th>DOCKLE</th><th>CUTTING SIZE</th><th>NO OF PLY</th><th>TOP</th>
-            <th>LINER1</th><th>FLUTE1</th><th>LINER2</th><th>FLUTE2</th><th>LINER3</th><th>FLUTE3</th>
-            <th>REST</th><th>TOTAL REST</th><th>TOTAL GSM</th><th>BOX WEIGHT</th><th>RELL REG</th>
-            <th>REEL WEIGHT</th><th>QTY REG</th><th></th>
-          </tr>
-        </thead>
-        <tbody id="rows"></tbody>
-      </table>
-      <div class="empty" id="empty">Open an Excel file or start a new one to begin.</div>
-    </div>
-  </section>
 
   <p class="note">Check: entering LENGTH 390, WIDTH 305, HEIGHT 260, TOP 150, NO OF PLY 5 and the liner and flute values gives the REST shown in the results. In Chrome or Edge, adds save straight into the file. Edits and removals need Save to Excel.</p>
 

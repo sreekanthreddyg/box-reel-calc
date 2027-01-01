@@ -164,8 +164,6 @@ function update() {
   setResults(v ? calc(v) : null);
   $('r_top').textContent = fmt(v ? v.T : null);
   $('addBtn').disabled = !(v && wb);
-  if (!wb) $('slno').value = '';
-  else $('slno').value = editIndex !== null ? entries[editIndex].sl : nextSl();
 }
 
 function fileStatus() {
@@ -187,11 +185,11 @@ function render() {
   });
   $('rows').innerHTML = list.map(function (x) {
     var r = x.e, c = calc(r);
-    var cells = [r.sl, r.company, r.product, r.L, r.W, r.H, c.lw, c.dockle, c.cut, r.ply, r.T,
+    var cells = [r.company, r.product, r.L, r.W, r.H, c.lw, c.dockle, c.cut, r.ply, r.T,
       r.lin1, r.flu1, r.lin2, r.flu2, r.lin3, r.flu3, c.rest, c.restTotal, c.gsm, c.box, c.reelReg, c.reelW, r.Q];
     var tds = cells.map(function (val, j) {
       if (val === null || val === undefined) return '<td></td>';
-      return '<td>' + (j === 1 || j === 2 ? esc(val) : esc(fmt(val))) + '</td>';
+      return '<td>' + (j === 0 || j === 1 ? esc(val) : esc(fmt(val))) + '</td>';
     }).join('');
     return '<tr' + (x.i === editIndex ? ' class="editing"' : '') + '>' + tds +
       '<td><button type="button" data-edit="' + x.i + '">Edit</button> ' +
@@ -219,7 +217,7 @@ function renderCompanies() {
   }).join('');
   $('ccount').textContent = companies.length;
   $('companyEmpty').style.display = companies.length ? 'none' : 'block';
-  $('companyEmpty').textContent = wb ? 'No companies yet. Add one with the form on the left.'
+  $('companyEmpty').textContent = wb ? 'No companies yet. Choose Add company to create one.'
     : 'Open a file or start a new one to add companies.';
 }
 
@@ -769,6 +767,8 @@ $('company').addEventListener('change', function () {
   buildProducts($('company').value, '');
   update();
 });
+$('entryTab').addEventListener('click', function () { selectTab('entry'); });
+$('companyTab').addEventListener('click', function () { selectTab('company'); });
 $('product').addEventListener('change', function () {
   var p = $('product').value;
   resetEntryFields();
@@ -777,6 +777,16 @@ $('product').addEventListener('change', function () {
   else if (p) fillFromProduct($('company').value, p);
   update();
 });
+
+function selectTab(name) {
+  var entrySelected = name === 'entry';
+  $('entryTab').classList.toggle('active', entrySelected);
+  $('entryTab').setAttribute('aria-selected', String(entrySelected));
+  $('entryPanel').hidden = !entrySelected;
+  $('companyTab').classList.toggle('active', !entrySelected);
+  $('companyTab').setAttribute('aria-selected', String(!entrySelected));
+  $('companyPanel').hidden = entrySelected;
+}
 
 buildProducts('', '');
 resetParts();
