@@ -15,6 +15,9 @@ var fileName = '';
 var localName = '';      // name of the local file this page can write to ('' if none)
 var dirty = false;      // unsaved changes
 var editIndex = null;   // index of the row being edited, or null when adding
+var savedCopy = false;
+var undoActions = [];
+var undoTimeout = null;
 
 function fmt(x) {
   if (x === null || x === undefined || !isFinite(x)) return '–';
@@ -76,6 +79,7 @@ function buildProducts(company, selected) {
   sel.value = keep;
   sel.disabled = !company;
   $('productNew').hidden = keep !== '__new__';
+  $('productNew').required = keep === '__new__';
 }
 
 function productValue() {
@@ -122,12 +126,14 @@ function parsedNum(id) {
 function readInputs() {
   var company = $('company').value;
   if (!company) return null;
+  var product = productValue();
+  if (!product) return null;
   var ply = Number($('ply').value);
   if (PLY_OPTIONS.indexOf(ply) === -1) return null;
   var L = parsedNum('len'), W = parsedNum('wid'), H = parsedNum('hgt');
   var T = parsedNum('top'), Q = parsedNum('qty');
   if ([L, W, H, T, Q].some(function (x) { return x === null || isNaN(x); }) || Q < 1) return null;
-  var e = { company: company, product: productValue(), L: L, W: W, H: H, T: T, Q: Q, ply: ply };
+  var e = { company: company, product: product, L: L, W: W, H: H, T: T, Q: Q, ply: ply };
   var needed = ['lin1', 'flu1'].concat(ply >= 5 ? ['lin2', 'flu2'] : [], ply === 7 ? ['lin3', 'flu3'] : []);
   for (var i = 0; i < PART_IDS.length; i++) {
     var p = PART_IDS[i];
@@ -163,7 +169,7 @@ function update() {
   var v = readInputs();
   setResults(v ? calc(v) : null);
   $('r_top').textContent = fmt(v ? v.T : null);
-  $('addBtn').disabled = !(v && wb);
+  $('addBtn').disabled = !wb;
 }
 
 function fileStatus() {
@@ -175,7 +181,26 @@ function fileStatus() {
   else where = localName || 'this device (no local file linked)';
   return (fileName || 'New workbook') + ' on ' + where + ' · ' + entries.length + ' entr' + (entries.length === 1 ? 'y' : 'ies') +
     ' · ' + companies.length + ' compan' + (companies.length === 1 ? 'y' : 'ies') +
-    (dirty ? ' · unsaved changes' : ' · saved') + ' · ' + net;
+    ' · ' + net;
+}
+
+function saveStatus() {
+  if (!wb) return { text: 'No workbook open', className: 'not-saved' };
+  if (dirty) return { text: 'Unsaved changes', className: 'unsaved' };
+  if (fileHandle && drive.fileId) return { text: 'Saved to Excel and Drive', className: 'saved' };
+  if (fileHandle) return { text: 'Saved to Excel', className: 'saved' };
+  if (drive.fileId) return { text: 'Saved to Google Drive', className: 'saved' };
+  if (savedCopy) return { text: 'Saved copy downloaded', className: 'saved' };
+  if (fileName && fileName !== 'box-reel-data.xlsx') return { text: 'Loaded; save edits manually', className: 'not-saved' };
+  return { text: 'Not saved to a file', className: 'not-saved' };
+}
+
+function applyColumnVisibility() {
+  $('columnOptions').querySelectorAll('[data-column-toggle]').forEach(function (toggle) {
+    document.querySelectorAll('[data-column="' + toggle.dataset.columnToggle + '"]').forEach(function (cell) {
+      cell.hidden = !toggle.checked;
+    });
+  });
 }
 
 function render() {
@@ -185,11 +210,14 @@ function render() {
   });
   $('rows').innerHTML = list.map(function (x) {
     var r = x.e, c = calc(r);
+    var columns = ['company', 'product', 'length', 'width', 'height', 'lw', 'dockle', 'cut', 'ply', 'top',
+      'lin1', 'flu1', 'lin2', 'flu2', 'lin3', 'flu3', 'rest', 'restTotal', 'gsm', 'box', 'reelReg', 'reelW', 'qty'];
     var cells = [r.company, r.product, r.L, r.W, r.H, c.lw, c.dockle, c.cut, r.ply, r.T,
       r.lin1, r.flu1, r.lin2, r.flu2, r.lin3, r.flu3, c.rest, c.restTotal, c.gsm, c.box, c.reelReg, c.reelW, r.Q];
     var tds = cells.map(function (val, j) {
-      if (val === null || val === undefined) return '<td></td>';
-      return '<td>' + (j === 0 || j === 1 ? esc(val) : esc(fmt(val))) + '</td>';
+      var text = val === null || val === undefined ? '' : (j === 0 || j === 1 ? esc(val) : esc(fmt(val)));
+      var title = j < 2 && val != null ? ' title="' + esc(val) + '"' : '';
+      return '<td data-column="' + columns[j] + '"' + title + '>' + text + '</td>';
     }).join('');
     return '<tr' + (x.i === editIndex ? ' class="editing"' : '') + '>' + tds +
       '<td><button type="button" data-edit="' + x.i + '">Edit</button> ' +
@@ -199,7 +227,11 @@ function render() {
   $('empty').textContent = !wb ? 'Open an Excel file or start a new one to begin.'
     : (entries.length ? 'No entries match the filter.' : 'No entries yet. Fill in the form and choose "Add entry".');
   $('count').textContent = list.length === entries.length ? entries.length : list.length + ' of ' + entries.length;
+  applyColumnVisibility();
   $('fileInfo').textContent = fileStatus();
+  var status = saveStatus();
+  $('saveStatus').textContent = status.text;
+  $('saveStatus').className = 'status-badge ' + status.className;
   $('saveBtn').disabled = !wb;
   $('driveSaveBtn').disabled = !wb;
   $('fields').disabled = !wb;
@@ -210,15 +242,21 @@ function render() {
 }
 
 function renderCompanies() {
-  $('companyRows').innerHTML = companies.map(function (c, i) {
+  var q = $('companyFilter').value.trim().toLowerCase();
+  var list = companies.map(function (c, i) { return { company: c, index: i }; }).filter(function (x) {
+    var c = x.company;
+    return !q || [c.name, c.address, c.shipping, c.gst, c.phone].join(' ').toLowerCase().indexOf(q) !== -1;
+  });
+  $('companyRows').innerHTML = list.map(function (x) {
+    var c = x.company, i = x.index;
     return '<tr><td>' + esc(c.name) + '</td><td>' + esc(c.address) + '</td><td>' + esc(c.shipping || '') +
       '</td><td>' + esc(c.gst) + '</td><td>' + esc(c.phone) +
       '</td><td><button type="button" data-cdel="' + i + '">Remove</button></td></tr>';
   }).join('');
-  $('ccount').textContent = companies.length;
-  $('companyEmpty').style.display = companies.length ? 'none' : 'block';
-  $('companyEmpty').textContent = wb ? 'No companies yet. Choose Add company to create one.'
-    : 'Open a file or start a new one to add companies.';
+  $('ccount').textContent = list.length === companies.length ? companies.length : list.length + ' of ' + companies.length;
+  $('companyEmpty').style.display = list.length ? 'none' : 'block';
+  $('companyEmpty').textContent = companies.length && q ? 'No companies match your search.'
+    : (wb ? 'No companies yet. Choose Add company to create one.' : 'Open a file or start a new one to add companies.');
 }
 
 function afterChange() {
@@ -273,6 +311,7 @@ async function loadBuffer(buf, name, handle, driveId) {
     var book = XLSX.read(new Uint8Array(buf), { type: 'array' });
     var res = readEntries(book);
     var comp = readCompanies(book);
+    clearUndoHistory();
     wb = book;
     entries = res.entries;
     companies = comp.companies;
@@ -281,6 +320,7 @@ async function loadBuffer(buf, name, handle, driveId) {
     drive.fileId = driveId || null;
     fileName = name;
     dirty = false;
+    savedCopy = false;
     editIndex = null;
     setEditing(false);
     if (entries.length) fillFromEntry(entries[entries.length - 1]);
@@ -320,6 +360,7 @@ async function openFile() {
 
 function newFile() {
   if (!confirmDiscard()) return;
+  clearUndoHistory();
   wb = newWorkbook();
   entries = [];
   companies = [];
@@ -328,6 +369,7 @@ function newFile() {
   drive.fileId = null;
   fileName = 'box-reel-data.xlsx';
   dirty = false;
+  savedCopy = false;
   clearForm();
   say('New workbook started. Add companies, then enter values. Choose Save to Excel or Save to Google Drive.');
   afterChange();
@@ -387,7 +429,11 @@ async function writeToFile(allowPicker, createDrive) {
       out.error = err.message;
     }
   }
-  if (out.drive || out.local) dirty = false;
+  if (out.drive || out.local) {
+    dirty = false;
+    savedCopy = false;
+    clearUndoHistory();
+  }
   return out;
 }
 
@@ -417,6 +463,8 @@ function saveFile() {
         } else {
           download(buildBlob(), fileName);
           dirty = false;
+          savedCopy = true;
+          clearUndoHistory();
           say('Saved a copy as ' + fileName + ' in your Downloads folder. Replace your Excel file with it.');
         }
       } else {
@@ -475,12 +523,14 @@ function addEntry(ev) {
     return;
   }
   if (editIndex !== null) {
+    clearUndoHistory();
     var sl = entries[editIndex].sl;
     entries[editIndex] = Object.assign({ sl: sl }, v);
     buildProducts(v.company, v.product);
     editIndex = null;
     setEditing(false);
     dirty = true;
+    savedCopy = false;
     say('Updated row ' + sl + '. Choose Save to Excel to write the change to the file.');
     render();
     return;
@@ -496,11 +546,13 @@ function addEntry(ev) {
     say('Not added. Row ' + same[0].sl + ' already exists for this product.');
     return;
   }
+  clearUndoHistory();
   v.sl = nextSl();
   entries.push(v);
   buildProducts(v.company, v.product);
   $('productNew').value = '';
   dirty = true;
+  savedCopy = false;
   ['len', 'wid', 'hgt'].forEach(function (f) { $(f).value = ''; });   // company, product, ply, parts, top and qty carry over
   autoSave('Added row ' + v.sl + '.');
   $('len').focus();
@@ -545,14 +597,61 @@ function clearForm() {
 }
 
 function removeEntry(i) {
-  entries.splice(i, 1);
+  if (i < 0 || i >= entries.length) return;
+  var removed = entries.splice(i, 1)[0];
+  var wasDirty = dirty;
+  var wasSavedCopy = savedCopy;
+  var previousEditIndex = editIndex;
   if (editIndex !== null) {
     if (editIndex === i) cancelEdit();
     else if (editIndex > i) editIndex--;
   }
   dirty = true;
-  say('Row removed. Choose Save to Excel to keep the change.');
+  savedCopy = false;
+  queueUndo({ type: 'entry', item: removed, index: i, wasDirty: wasDirty, wasSavedCopy: wasSavedCopy, editIndex: previousEditIndex }, 'Entry removed.');
   render();
+}
+
+function clearUndoHistory() {
+  if (undoTimeout !== null) window.clearTimeout(undoTimeout);
+  undoTimeout = null;
+  undoActions = [];
+  $('undoNotice').hidden = true;
+}
+
+function showUndoNotice(message) {
+  $('undoText').textContent = message + (undoActions.length > 1 ? ' (' + undoActions.length + ' removals can be undone)' : '');
+  $('undoNotice').hidden = false;
+  if (undoTimeout !== null) window.clearTimeout(undoTimeout);
+  undoTimeout = window.setTimeout(clearUndoHistory, 8000);
+}
+
+function queueUndo(action, message) {
+  undoActions.push(action);
+  showUndoNotice(message);
+}
+
+function undoLastRemoval() {
+  var action = undoActions.pop();
+  if (!action) return;
+  if (action.type === 'entry') {
+    entries.splice(Math.min(action.index, entries.length), 0, action.item);
+    if (action.editIndex !== null && action.editIndex > action.index && editIndex !== null) editIndex++;
+    dirty = action.wasDirty;
+    savedCopy = action.wasSavedCopy;
+    render();
+    say('Entry restored.');
+  } else {
+    var selectedCompany = $('company').value || action.selectedCompany;
+    companies.splice(Math.min(action.index, companies.length), 0, action.item);
+    dirty = action.wasDirty;
+    savedCopy = action.wasSavedCopy;
+    refreshCompanyOptions(selectedCompany);
+    renderCompanies();
+    render();
+  }
+  if (undoActions.length) showUndoNotice('Removal undone. Undo an earlier removal?');
+  else clearUndoHistory();
 }
 
 function addCompany(ev) {
@@ -573,9 +672,11 @@ function addCompany(ev) {
   // A name already used in entries (without details) can get details, but only with the same spelling
   var spelled = companyNames().filter(function (n) { return n.toLowerCase() === lower && n !== name; });
   if (spelled.length) { sayCompany('Use the existing spelling "' + spelled[0] + '" for this company.'); return; }
+  clearUndoHistory();
   companies.push({ name: name, address: addr, gst: gst, phone: phone, shipping: shipping });
   companies.sort(function (a, b) { return a.name.localeCompare(b.name); });
   dirty = true;
+  savedCopy = false;
   ['cname', 'caddr', 'cship', 'cgst', 'cphone'].forEach(function (f) { $(f).value = ''; });
   refreshCompanyOptions(name);
   renderCompanies();
@@ -598,12 +699,18 @@ function closeCompanyDialog() {
 }
 
 function removeCompany(i) {
-  var name = companies[i].name;
+  if (i < 0 || i >= companies.length) return;
+  var company = companies[i];
+  var name = company.name;
   var used = usageCount(name);
   if (used) { say('"' + name + '" is used by ' + used + ' entr' + (used === 1 ? 'y' : 'ies') + '. Remove those entries first.'); return; }
+  var wasDirty = dirty;
+  var wasSavedCopy = savedCopy;
+  var selectedCompany = $('company').value;
   companies.splice(i, 1);
   dirty = true;
-  say('Removed company ' + name + '.');
+  savedCopy = false;
+  queueUndo({ type: 'company', item: company, index: i, wasDirty: wasDirty, wasSavedCopy: wasSavedCopy, selectedCompany: selectedCompany }, 'Company removed.');
   afterChange();
 }
 
@@ -749,6 +856,10 @@ $('entryForm').addEventListener('submit', addEntry);
 $('clearBtn').addEventListener('click', clearForm);
 $('cancelBtn').addEventListener('click', cancelEdit);
 $('filter').addEventListener('input', render);
+$('companyFilter').addEventListener('input', renderCompanies);
+$('columnOptions').addEventListener('change', applyColumnVisibility);
+$('undoBtn').addEventListener('click', undoLastRemoval);
+$('undoDismiss').addEventListener('click', clearUndoHistory);
 $('rows').addEventListener('click', function (e) {
   var edit = e.target.closest('button[data-edit]');
   if (edit) { startEdit(Number(edit.dataset.edit)); return; }
@@ -773,6 +884,7 @@ $('product').addEventListener('change', function () {
   var p = $('product').value;
   resetEntryFields();
   $('productNew').hidden = p !== '__new__';
+  $('productNew').required = p === '__new__';
   if (p === '__new__') $('productNew').focus();
   else if (p) fillFromProduct($('company').value, p);
   update();
@@ -789,6 +901,12 @@ function selectTab(name) {
 }
 
 buildProducts('', '');
+if (window.innerWidth <= 760) {
+  ['lw', 'dockle', 'cut', 'rest', 'restTotal', 'reelReg'].forEach(function (column) {
+    var toggle = document.querySelector('[data-column-toggle="' + column + '"]');
+    if (toggle) toggle.checked = false;
+  });
+}
 resetParts();
 $('qty').value = DEFAULT_QTY;
 $('top').value = DEFAULT_TOP;

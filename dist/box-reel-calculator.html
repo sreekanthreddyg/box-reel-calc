@@ -22,8 +22,15 @@ body { margin: 0; background: var(--bg); color: var(--text); font-family: Arial,
 h1 { font-size: 20px; margin: 0 0 4px; }
 h2 { font-size: 14px; margin: 0 0 12px; text-transform: uppercase; letter-spacing: .4px; color: var(--muted); }
 .sub { color: var(--muted); font-size: 13px; margin: 0 0 14px; }
-.toolbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 6px; }
-.fileinfo { font-size: 13px; color: var(--muted); margin: 6px 0 0; }
+.toolbar { display: flex; gap: 12px; flex-wrap: wrap; align-items: flex-end; margin-bottom: 6px; }
+.toolbar-group { display: flex; gap: 8px; flex: 1 1 420px; flex-wrap: wrap; align-items: center; }
+.toolbar-label { flex: 0 0 100%; color: var(--muted); font-size: 10px; font-weight: bold; letter-spacing: .6px; }
+.file-status { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 6px; }
+.fileinfo { font-size: 13px; color: var(--muted); margin: 0; }
+.status-badge { border-radius: 999px; padding: 3px 9px; font-size: 12px; font-weight: bold; background: var(--border); }
+.status-badge.unsaved { background: #fff0cf; color: #704b00; }
+.status-badge.saved { background: #e0f4e7; color: #155d2e; }
+.status-badge.not-saved { background: #fff0cf; color: #704b00; }
 .tabs { display: flex; gap: 8px; border-bottom: 1px solid var(--border); margin-top: 16px; }
 .tab { border-radius: 6px 6px 0 0; border-bottom: 0; }
 .tab.active { background: var(--accent); color: var(--accent-text); border-color: var(--accent); font-weight: bold; }
@@ -34,6 +41,7 @@ h2 { font-size: 14px; margin: 0 0 12px; text-transform: uppercase; letter-spacin
 .card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 16px; }
 fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
 .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.field-section-title { color: var(--muted); font-size: 11px; letter-spacing: .5px; margin: 6px 0 -4px; padding-top: 8px; text-transform: uppercase; }
 .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; grid-column: 1 / -1; }
 .pair[hidden] { display: none; }
 .full { grid-column: 1 / -1; }
@@ -44,6 +52,7 @@ input, select, textarea {
 }
 textarea { resize: vertical; }
 input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent); outline-offset: 0; border-color: transparent; }
+input:invalid:focus, select:invalid:focus { outline-color: #c43333; }
 .hint { font-size: 12px; color: var(--muted); margin-top: 4px; }
 dl { display: grid; grid-template-columns: 1fr auto; gap: 9px 12px; margin: 0; }
 dt { color: var(--muted); }
@@ -62,24 +71,45 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 table { border-collapse: collapse; width: 100%; font-size: 13px; white-space: nowrap; }
 th, td { padding: 8px 10px; border-bottom: 1px solid var(--border); text-align: right; }
 th:nth-child(-n+3), td:nth-child(-n+3) { text-align: left; }
+#entryTable th:first-child, #entryTable td:first-child { left: 0; }
+#entryTable th:nth-child(2), #entryTable td:nth-child(2) { left: 150px; }
+#entryTable th:first-child, #entryTable td:first-child, #entryTable th:nth-child(2), #entryTable td:nth-child(2) {
+  background: var(--surface); max-width: 150px; min-width: 150px; overflow: hidden; position: sticky;
+  text-overflow: ellipsis; z-index: 1;
+}
 th { color: var(--muted); font-size: 11px; font-weight: bold; }
+th[hidden], td[hidden] { display: none; }
 td button { padding: 4px 9px; font-size: 12px; }
 tr.editing td { background: var(--input); }
 .empty { padding: 24px 16px; color: var(--muted); text-align: center; }
 .note { font-size: 12px; color: var(--muted); margin-top: 12px; }
+.column-chooser { position: relative; }
+.column-chooser summary { border: 1px solid var(--border); border-radius: 6px; cursor: pointer; min-height: 44px; padding: 9px 12px; box-sizing: border-box; }
+.column-options { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 6px 18px rgba(0,0,0,.15); display: none; gap: 8px 14px; grid-template-columns: 1fr 1fr; padding: 12px; position: absolute; right: 0; top: calc(100% + 6px); width: min(320px, 85vw); z-index: 3; }
+.column-chooser[open] .column-options { display: grid; }
+.column-options label { align-items: center; display: flex; gap: 6px; margin: 0; }
+.column-options input { background: transparent; border: 0; min-height: 0; padding: 0; width: auto; }
+.undo-notice { align-items: center; background: var(--text); border-radius: 8px; bottom: 18px; box-shadow: 0 4px 18px rgba(0,0,0,.22); color: var(--surface); display: flex; gap: 10px; left: 50%; max-width: calc(100vw - 28px); padding: 10px 12px; position: fixed; transform: translateX(-50%); z-index: 10; }
+.undo-notice[hidden] { display: none; }
+.undo-notice span { flex: 1; }
+.undo-notice button { background: transparent; border-color: currentColor; color: inherit; min-height: 38px; padding: 6px 10px; }
+.undo-notice button:first-of-type { font-weight: bold; }
 dialog { background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 10px; padding: 18px; width: min(520px, 92vw); }
 dialog::backdrop { background: rgba(0, 0, 0, .45); }
 input, select, textarea { font-size: 16px; min-height: 44px; }
 button { min-height: 44px; }
-.toolbar button { flex: 1 1 auto; }
 @media (max-width: 520px) {
   .wrap { padding: 14px 12px 32px; }
   h1 { font-size: 18px; }
   .card { padding: 14px; }
   .fields, .pair { grid-template-columns: 1fr; }
-  .toolbar button, .actions button { flex: 1 1 100%; }
+  .toolbar-group { flex-basis: 100%; }
+  .toolbar-group button, .actions button { flex: 1 1 100%; }
   dialog { width: calc(100% - 24px); max-height: 90vh; overflow: auto; }
   .table-tools input { width: 100%; }
+  .table-tools { flex: 1 1 100%; }
+  .column-options { grid-template-columns: 1fr; }
+  .undo-notice { bottom: 10px; gap: 6px; }
 }
 </style>
 </head>
@@ -87,15 +117,24 @@ button { min-height: 44px; }
 <div class="wrap">
   <header>
     <h1>Box and Reel Calculator (Offline)</h1>
-    <p class="sub">Works without internet. Entries are saved in an Excel file on your computer; the calculations are live Excel formulas.</p>
+    <p class="sub">Calculations work offline. Open a workbook, then save your entries to Excel or Google Drive.</p>
     <div class="toolbar">
-      <button type="button" class="primary" id="openBtn">Open Excel file</button>
-      <button type="button" id="driveOpenBtn">Open from Google Drive</button>
-      <button type="button" id="newBtn">New file</button>
-      <button type="button" id="saveBtn" disabled>Save to Excel</button>
-      <button type="button" id="driveSaveBtn" disabled>Save to Google Drive</button>
+      <div class="toolbar-group" aria-label="Workbook actions">
+        <span class="toolbar-label">WORKBOOK</span>
+        <button type="button" class="primary" id="openBtn">Open Excel file</button>
+        <button type="button" id="driveOpenBtn">Open from Google Drive</button>
+        <button type="button" id="newBtn">New file</button>
+      </div>
+      <div class="toolbar-group" aria-label="Save actions">
+        <span class="toolbar-label">SAVE</span>
+        <button type="button" id="saveBtn" disabled>Save to Excel</button>
+        <button type="button" id="driveSaveBtn" disabled>Save to Google Drive</button>
+      </div>
     </div>
-    <p class="fileinfo" id="fileInfo" aria-live="polite">No file open.</p>
+    <div class="file-status">
+      <p class="fileinfo" id="fileInfo" aria-live="polite">No file open.</p>
+      <span class="status-badge" id="saveStatus" aria-live="polite">No workbook open</span>
+    </div>
     <input type="file" id="fileInput" accept=".xlsx" hidden>
   </header>
 
@@ -110,31 +149,34 @@ button { min-height: 44px; }
         <h2>Enter a box</h2>
       <fieldset id="fields">
         <div class="fields">
+          <h3 class="field-section-title full">Company and product</h3>
           <div>
             <label for="company">COMPANY</label>
-            <select id="company"></select>
+            <select id="company" required></select>
           </div>
           <div>
             <label for="product">PRODUCT</label>
-            <select id="product"></select>
+            <select id="product" required></select>
             <div class="hint">Products load automatically for the selected company.</div>
             <input id="productNew" type="text" placeholder="Type new product name" hidden style="margin-top:6px">
           </div>
+          <h3 class="field-section-title full">Box dimensions</h3>
           <div>
             <label for="len">LENGTH</label>
-            <input id="len" type="number" inputmode="decimal" min="0" step="any">
+            <input id="len" type="number" inputmode="decimal" min="0" step="any" required>
           </div>
           <div>
             <label for="wid">WIDTH</label>
-            <input id="wid" type="number" inputmode="decimal" min="0" step="any">
+            <input id="wid" type="number" inputmode="decimal" min="0" step="any" required>
           </div>
           <div>
             <label for="hgt">HEIGHT</label>
-            <input id="hgt" type="number" inputmode="decimal" min="0" step="any">
+            <input id="hgt" type="number" inputmode="decimal" min="0" step="any" required>
           </div>
+          <h3 class="field-section-title full">Board construction</h3>
           <div>
             <label for="ply">NO OF PLY</label>
-            <select id="ply">
+            <select id="ply" required>
               <option value="">Select</option>
               <option value="3">3</option>
               <option value="5">5</option>
@@ -228,7 +270,7 @@ button { min-height: 44px; }
           </div>
           <div>
             <label for="qty">QTY REG</label>
-            <input id="qty" type="number" inputmode="decimal" min="1" step="any" value="1">
+            <input id="qty" type="number" inputmode="decimal" min="1" step="any" value="1" required>
             <div class="hint">Minimum 1</div>
           </div>
         </div>
@@ -264,17 +306,32 @@ button { min-height: 44px; }
         <h2 id="tblHead">Entries (<span id="count">0</span>)</h2>
         <div class="table-tools">
           <input id="filter" type="search" placeholder="Filter by company or product" aria-label="Filter entries">
+          <details class="column-chooser">
+            <summary>Columns</summary>
+            <div class="column-options" id="columnOptions">
+              <label><input type="checkbox" data-column-toggle="lw" checked> L+W</label>
+              <label><input type="checkbox" data-column-toggle="dockle" checked> Dockle</label>
+              <label><input type="checkbox" data-column-toggle="cut" checked> Cutting size</label>
+              <label><input type="checkbox" data-column-toggle="rest" checked> Rest</label>
+              <label><input type="checkbox" data-column-toggle="restTotal" checked> Total rest</label>
+              <label><input type="checkbox" data-column-toggle="gsm" checked> Total GSM</label>
+              <label><input type="checkbox" data-column-toggle="box" checked> Box weight</label>
+              <label><input type="checkbox" data-column-toggle="reelReg" checked> Reel reg</label>
+              <label><input type="checkbox" data-column-toggle="reelW" checked> Reel weight</label>
+            </div>
+          </details>
         </div>
       </div>
       <div class="table-scroll">
-        <table>
+        <table id="entryTable">
           <thead>
             <tr>
               <th>COMPANY</th><th>PRODUCT</th><th>LENGTH</th><th>WIDTH</th><th>HEIGHT</th>
-              <th>L+W</th><th>DOCKLE</th><th>CUTTING SIZE</th><th>NO OF PLY</th><th>TOP</th>
+              <th data-column="lw">L+W</th><th data-column="dockle">DOCKLE</th><th data-column="cut">CUTTING SIZE</th><th>NO OF PLY</th><th>TOP</th>
               <th>LINER1</th><th>FLUTE1</th><th>LINER2</th><th>FLUTE2</th><th>LINER3</th><th>FLUTE3</th>
-              <th>REST</th><th>TOTAL REST</th><th>TOTAL GSM</th><th>BOX WEIGHT</th><th>RELL REG</th>
-              <th>REEL WEIGHT</th><th>QTY REG</th><th></th>
+              <th data-column="rest">REST</th><th data-column="restTotal">TOTAL REST</th><th data-column="gsm">TOTAL GSM</th>
+              <th data-column="box">BOX WEIGHT</th><th data-column="reelReg">RELL REG</th>
+              <th data-column="reelW">REEL WEIGHT</th><th>QTY REG</th><th></th>
             </tr>
           </thead>
           <tbody id="rows"></tbody>
@@ -286,9 +343,12 @@ button { min-height: 44px; }
 
   <section id="companyPanel" role="tabpanel" aria-labelledby="companyTab" hidden>
   <section class="card table-card" aria-labelledby="compHead">
-    <div class="table-head" style="padding:0">
+    <div class="table-head">
       <h2 id="compHead">Companies (<span id="ccount">0</span>)</h2>
-      <button type="button" class="primary" data-open-company disabled>+ Add company</button>
+      <div class="table-tools">
+        <input id="companyFilter" type="search" placeholder="Search companies" aria-label="Search companies">
+        <button type="button" class="primary" data-open-company disabled>+ Add company</button>
+      </div>
     </div>
     <div class="table-scroll" style="padding-top:12px">
       <table>
@@ -338,6 +398,12 @@ button { min-height: 44px; }
   </dialog>
 
   <p class="note">Check: entering LENGTH 390, WIDTH 305, HEIGHT 260, TOP 150, NO OF PLY 5 and the liner and flute values gives the REST shown in the results. In Chrome or Edge, adds save straight into the file. Edits and removals need Save to Excel.</p>
+
+  <div class="undo-notice" id="undoNotice" role="status" aria-live="polite" hidden>
+    <span id="undoText"></span>
+    <button type="button" id="undoBtn">Undo</button>
+    <button type="button" id="undoDismiss">Dismiss</button>
+  </div>
 
 </div>
 
@@ -627,6 +693,9 @@ var fileName = '';
 var localName = '';      // name of the local file this page can write to ('' if none)
 var dirty = false;      // unsaved changes
 var editIndex = null;   // index of the row being edited, or null when adding
+var savedCopy = false;
+var undoActions = [];
+var undoTimeout = null;
 
 function fmt(x) {
   if (x === null || x === undefined || !isFinite(x)) return '–';
@@ -688,6 +757,7 @@ function buildProducts(company, selected) {
   sel.value = keep;
   sel.disabled = !company;
   $('productNew').hidden = keep !== '__new__';
+  $('productNew').required = keep === '__new__';
 }
 
 function productValue() {
@@ -734,12 +804,14 @@ function parsedNum(id) {
 function readInputs() {
   var company = $('company').value;
   if (!company) return null;
+  var product = productValue();
+  if (!product) return null;
   var ply = Number($('ply').value);
   if (PLY_OPTIONS.indexOf(ply) === -1) return null;
   var L = parsedNum('len'), W = parsedNum('wid'), H = parsedNum('hgt');
   var T = parsedNum('top'), Q = parsedNum('qty');
   if ([L, W, H, T, Q].some(function (x) { return x === null || isNaN(x); }) || Q < 1) return null;
-  var e = { company: company, product: productValue(), L: L, W: W, H: H, T: T, Q: Q, ply: ply };
+  var e = { company: company, product: product, L: L, W: W, H: H, T: T, Q: Q, ply: ply };
   var needed = ['lin1', 'flu1'].concat(ply >= 5 ? ['lin2', 'flu2'] : [], ply === 7 ? ['lin3', 'flu3'] : []);
   for (var i = 0; i < PART_IDS.length; i++) {
     var p = PART_IDS[i];
@@ -775,7 +847,7 @@ function update() {
   var v = readInputs();
   setResults(v ? calc(v) : null);
   $('r_top').textContent = fmt(v ? v.T : null);
-  $('addBtn').disabled = !(v && wb);
+  $('addBtn').disabled = !wb;
 }
 
 function fileStatus() {
@@ -787,7 +859,26 @@ function fileStatus() {
   else where = localName || 'this device (no local file linked)';
   return (fileName || 'New workbook') + ' on ' + where + ' · ' + entries.length + ' entr' + (entries.length === 1 ? 'y' : 'ies') +
     ' · ' + companies.length + ' compan' + (companies.length === 1 ? 'y' : 'ies') +
-    (dirty ? ' · unsaved changes' : ' · saved') + ' · ' + net;
+    ' · ' + net;
+}
+
+function saveStatus() {
+  if (!wb) return { text: 'No workbook open', className: 'not-saved' };
+  if (dirty) return { text: 'Unsaved changes', className: 'unsaved' };
+  if (fileHandle && drive.fileId) return { text: 'Saved to Excel and Drive', className: 'saved' };
+  if (fileHandle) return { text: 'Saved to Excel', className: 'saved' };
+  if (drive.fileId) return { text: 'Saved to Google Drive', className: 'saved' };
+  if (savedCopy) return { text: 'Saved copy downloaded', className: 'saved' };
+  if (fileName && fileName !== 'box-reel-data.xlsx') return { text: 'Loaded; save edits manually', className: 'not-saved' };
+  return { text: 'Not saved to a file', className: 'not-saved' };
+}
+
+function applyColumnVisibility() {
+  $('columnOptions').querySelectorAll('[data-column-toggle]').forEach(function (toggle) {
+    document.querySelectorAll('[data-column="' + toggle.dataset.columnToggle + '"]').forEach(function (cell) {
+      cell.hidden = !toggle.checked;
+    });
+  });
 }
 
 function render() {
@@ -797,11 +888,14 @@ function render() {
   });
   $('rows').innerHTML = list.map(function (x) {
     var r = x.e, c = calc(r);
+    var columns = ['company', 'product', 'length', 'width', 'height', 'lw', 'dockle', 'cut', 'ply', 'top',
+      'lin1', 'flu1', 'lin2', 'flu2', 'lin3', 'flu3', 'rest', 'restTotal', 'gsm', 'box', 'reelReg', 'reelW', 'qty'];
     var cells = [r.company, r.product, r.L, r.W, r.H, c.lw, c.dockle, c.cut, r.ply, r.T,
       r.lin1, r.flu1, r.lin2, r.flu2, r.lin3, r.flu3, c.rest, c.restTotal, c.gsm, c.box, c.reelReg, c.reelW, r.Q];
     var tds = cells.map(function (val, j) {
-      if (val === null || val === undefined) return '<td></td>';
-      return '<td>' + (j === 0 || j === 1 ? esc(val) : esc(fmt(val))) + '</td>';
+      var text = val === null || val === undefined ? '' : (j === 0 || j === 1 ? esc(val) : esc(fmt(val)));
+      var title = j < 2 && val != null ? ' title="' + esc(val) + '"' : '';
+      return '<td data-column="' + columns[j] + '"' + title + '>' + text + '</td>';
     }).join('');
     return '<tr' + (x.i === editIndex ? ' class="editing"' : '') + '>' + tds +
       '<td><button type="button" data-edit="' + x.i + '">Edit</button> ' +
@@ -811,7 +905,11 @@ function render() {
   $('empty').textContent = !wb ? 'Open an Excel file or start a new one to begin.'
     : (entries.length ? 'No entries match the filter.' : 'No entries yet. Fill in the form and choose "Add entry".');
   $('count').textContent = list.length === entries.length ? entries.length : list.length + ' of ' + entries.length;
+  applyColumnVisibility();
   $('fileInfo').textContent = fileStatus();
+  var status = saveStatus();
+  $('saveStatus').textContent = status.text;
+  $('saveStatus').className = 'status-badge ' + status.className;
   $('saveBtn').disabled = !wb;
   $('driveSaveBtn').disabled = !wb;
   $('fields').disabled = !wb;
@@ -822,15 +920,21 @@ function render() {
 }
 
 function renderCompanies() {
-  $('companyRows').innerHTML = companies.map(function (c, i) {
+  var q = $('companyFilter').value.trim().toLowerCase();
+  var list = companies.map(function (c, i) { return { company: c, index: i }; }).filter(function (x) {
+    var c = x.company;
+    return !q || [c.name, c.address, c.shipping, c.gst, c.phone].join(' ').toLowerCase().indexOf(q) !== -1;
+  });
+  $('companyRows').innerHTML = list.map(function (x) {
+    var c = x.company, i = x.index;
     return '<tr><td>' + esc(c.name) + '</td><td>' + esc(c.address) + '</td><td>' + esc(c.shipping || '') +
       '</td><td>' + esc(c.gst) + '</td><td>' + esc(c.phone) +
       '</td><td><button type="button" data-cdel="' + i + '">Remove</button></td></tr>';
   }).join('');
-  $('ccount').textContent = companies.length;
-  $('companyEmpty').style.display = companies.length ? 'none' : 'block';
-  $('companyEmpty').textContent = wb ? 'No companies yet. Choose Add company to create one.'
-    : 'Open a file or start a new one to add companies.';
+  $('ccount').textContent = list.length === companies.length ? companies.length : list.length + ' of ' + companies.length;
+  $('companyEmpty').style.display = list.length ? 'none' : 'block';
+  $('companyEmpty').textContent = companies.length && q ? 'No companies match your search.'
+    : (wb ? 'No companies yet. Choose Add company to create one.' : 'Open a file or start a new one to add companies.');
 }
 
 function afterChange() {
@@ -885,6 +989,7 @@ async function loadBuffer(buf, name, handle, driveId) {
     var book = XLSX.read(new Uint8Array(buf), { type: 'array' });
     var res = readEntries(book);
     var comp = readCompanies(book);
+    clearUndoHistory();
     wb = book;
     entries = res.entries;
     companies = comp.companies;
@@ -893,6 +998,7 @@ async function loadBuffer(buf, name, handle, driveId) {
     drive.fileId = driveId || null;
     fileName = name;
     dirty = false;
+    savedCopy = false;
     editIndex = null;
     setEditing(false);
     if (entries.length) fillFromEntry(entries[entries.length - 1]);
@@ -932,6 +1038,7 @@ async function openFile() {
 
 function newFile() {
   if (!confirmDiscard()) return;
+  clearUndoHistory();
   wb = newWorkbook();
   entries = [];
   companies = [];
@@ -940,6 +1047,7 @@ function newFile() {
   drive.fileId = null;
   fileName = 'box-reel-data.xlsx';
   dirty = false;
+  savedCopy = false;
   clearForm();
   say('New workbook started. Add companies, then enter values. Choose Save to Excel or Save to Google Drive.');
   afterChange();
@@ -999,7 +1107,11 @@ async function writeToFile(allowPicker, createDrive) {
       out.error = err.message;
     }
   }
-  if (out.drive || out.local) dirty = false;
+  if (out.drive || out.local) {
+    dirty = false;
+    savedCopy = false;
+    clearUndoHistory();
+  }
   return out;
 }
 
@@ -1029,6 +1141,8 @@ function saveFile() {
         } else {
           download(buildBlob(), fileName);
           dirty = false;
+          savedCopy = true;
+          clearUndoHistory();
           say('Saved a copy as ' + fileName + ' in your Downloads folder. Replace your Excel file with it.');
         }
       } else {
@@ -1087,12 +1201,14 @@ function addEntry(ev) {
     return;
   }
   if (editIndex !== null) {
+    clearUndoHistory();
     var sl = entries[editIndex].sl;
     entries[editIndex] = Object.assign({ sl: sl }, v);
     buildProducts(v.company, v.product);
     editIndex = null;
     setEditing(false);
     dirty = true;
+    savedCopy = false;
     say('Updated row ' + sl + '. Choose Save to Excel to write the change to the file.');
     render();
     return;
@@ -1108,11 +1224,13 @@ function addEntry(ev) {
     say('Not added. Row ' + same[0].sl + ' already exists for this product.');
     return;
   }
+  clearUndoHistory();
   v.sl = nextSl();
   entries.push(v);
   buildProducts(v.company, v.product);
   $('productNew').value = '';
   dirty = true;
+  savedCopy = false;
   ['len', 'wid', 'hgt'].forEach(function (f) { $(f).value = ''; });   // company, product, ply, parts, top and qty carry over
   autoSave('Added row ' + v.sl + '.');
   $('len').focus();
@@ -1157,14 +1275,61 @@ function clearForm() {
 }
 
 function removeEntry(i) {
-  entries.splice(i, 1);
+  if (i < 0 || i >= entries.length) return;
+  var removed = entries.splice(i, 1)[0];
+  var wasDirty = dirty;
+  var wasSavedCopy = savedCopy;
+  var previousEditIndex = editIndex;
   if (editIndex !== null) {
     if (editIndex === i) cancelEdit();
     else if (editIndex > i) editIndex--;
   }
   dirty = true;
-  say('Row removed. Choose Save to Excel to keep the change.');
+  savedCopy = false;
+  queueUndo({ type: 'entry', item: removed, index: i, wasDirty: wasDirty, wasSavedCopy: wasSavedCopy, editIndex: previousEditIndex }, 'Entry removed.');
   render();
+}
+
+function clearUndoHistory() {
+  if (undoTimeout !== null) window.clearTimeout(undoTimeout);
+  undoTimeout = null;
+  undoActions = [];
+  $('undoNotice').hidden = true;
+}
+
+function showUndoNotice(message) {
+  $('undoText').textContent = message + (undoActions.length > 1 ? ' (' + undoActions.length + ' removals can be undone)' : '');
+  $('undoNotice').hidden = false;
+  if (undoTimeout !== null) window.clearTimeout(undoTimeout);
+  undoTimeout = window.setTimeout(clearUndoHistory, 8000);
+}
+
+function queueUndo(action, message) {
+  undoActions.push(action);
+  showUndoNotice(message);
+}
+
+function undoLastRemoval() {
+  var action = undoActions.pop();
+  if (!action) return;
+  if (action.type === 'entry') {
+    entries.splice(Math.min(action.index, entries.length), 0, action.item);
+    if (action.editIndex !== null && action.editIndex > action.index && editIndex !== null) editIndex++;
+    dirty = action.wasDirty;
+    savedCopy = action.wasSavedCopy;
+    render();
+    say('Entry restored.');
+  } else {
+    var selectedCompany = $('company').value || action.selectedCompany;
+    companies.splice(Math.min(action.index, companies.length), 0, action.item);
+    dirty = action.wasDirty;
+    savedCopy = action.wasSavedCopy;
+    refreshCompanyOptions(selectedCompany);
+    renderCompanies();
+    render();
+  }
+  if (undoActions.length) showUndoNotice('Removal undone. Undo an earlier removal?');
+  else clearUndoHistory();
 }
 
 function addCompany(ev) {
@@ -1185,9 +1350,11 @@ function addCompany(ev) {
   // A name already used in entries (without details) can get details, but only with the same spelling
   var spelled = companyNames().filter(function (n) { return n.toLowerCase() === lower && n !== name; });
   if (spelled.length) { sayCompany('Use the existing spelling "' + spelled[0] + '" for this company.'); return; }
+  clearUndoHistory();
   companies.push({ name: name, address: addr, gst: gst, phone: phone, shipping: shipping });
   companies.sort(function (a, b) { return a.name.localeCompare(b.name); });
   dirty = true;
+  savedCopy = false;
   ['cname', 'caddr', 'cship', 'cgst', 'cphone'].forEach(function (f) { $(f).value = ''; });
   refreshCompanyOptions(name);
   renderCompanies();
@@ -1210,12 +1377,18 @@ function closeCompanyDialog() {
 }
 
 function removeCompany(i) {
-  var name = companies[i].name;
+  if (i < 0 || i >= companies.length) return;
+  var company = companies[i];
+  var name = company.name;
   var used = usageCount(name);
   if (used) { say('"' + name + '" is used by ' + used + ' entr' + (used === 1 ? 'y' : 'ies') + '. Remove those entries first.'); return; }
+  var wasDirty = dirty;
+  var wasSavedCopy = savedCopy;
+  var selectedCompany = $('company').value;
   companies.splice(i, 1);
   dirty = true;
-  say('Removed company ' + name + '.');
+  savedCopy = false;
+  queueUndo({ type: 'company', item: company, index: i, wasDirty: wasDirty, wasSavedCopy: wasSavedCopy, selectedCompany: selectedCompany }, 'Company removed.');
   afterChange();
 }
 
@@ -1361,6 +1534,10 @@ $('entryForm').addEventListener('submit', addEntry);
 $('clearBtn').addEventListener('click', clearForm);
 $('cancelBtn').addEventListener('click', cancelEdit);
 $('filter').addEventListener('input', render);
+$('companyFilter').addEventListener('input', renderCompanies);
+$('columnOptions').addEventListener('change', applyColumnVisibility);
+$('undoBtn').addEventListener('click', undoLastRemoval);
+$('undoDismiss').addEventListener('click', clearUndoHistory);
 $('rows').addEventListener('click', function (e) {
   var edit = e.target.closest('button[data-edit]');
   if (edit) { startEdit(Number(edit.dataset.edit)); return; }
@@ -1385,6 +1562,7 @@ $('product').addEventListener('change', function () {
   var p = $('product').value;
   resetEntryFields();
   $('productNew').hidden = p !== '__new__';
+  $('productNew').required = p === '__new__';
   if (p === '__new__') $('productNew').focus();
   else if (p) fillFromProduct($('company').value, p);
   update();
@@ -1401,6 +1579,12 @@ function selectTab(name) {
 }
 
 buildProducts('', '');
+if (window.innerWidth <= 760) {
+  ['lw', 'dockle', 'cut', 'rest', 'restTotal', 'reelReg'].forEach(function (column) {
+    var toggle = document.querySelector('[data-column-toggle="' + column + '"]');
+    if (toggle) toggle.checked = false;
+  });
+}
 resetParts();
 $('qty').value = DEFAULT_QTY;
 $('top').value = DEFAULT_TOP;

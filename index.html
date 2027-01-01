@@ -10,15 +10,24 @@
 <div class="wrap">
   <header>
     <h1>Box and Reel Calculator (Offline)</h1>
-    <p class="sub">Works without internet. Entries are saved in an Excel file on your computer; the calculations are live Excel formulas.</p>
+    <p class="sub">Calculations work offline. Open a workbook, then save your entries to Excel or Google Drive.</p>
     <div class="toolbar">
-      <button type="button" class="primary" id="openBtn">Open Excel file</button>
-      <button type="button" id="driveOpenBtn">Open from Google Drive</button>
-      <button type="button" id="newBtn">New file</button>
-      <button type="button" id="saveBtn" disabled>Save to Excel</button>
-      <button type="button" id="driveSaveBtn" disabled>Save to Google Drive</button>
+      <div class="toolbar-group" aria-label="Workbook actions">
+        <span class="toolbar-label">WORKBOOK</span>
+        <button type="button" class="primary" id="openBtn">Open Excel file</button>
+        <button type="button" id="driveOpenBtn">Open from Google Drive</button>
+        <button type="button" id="newBtn">New file</button>
+      </div>
+      <div class="toolbar-group" aria-label="Save actions">
+        <span class="toolbar-label">SAVE</span>
+        <button type="button" id="saveBtn" disabled>Save to Excel</button>
+        <button type="button" id="driveSaveBtn" disabled>Save to Google Drive</button>
+      </div>
     </div>
-    <p class="fileinfo" id="fileInfo" aria-live="polite">No file open.</p>
+    <div class="file-status">
+      <p class="fileinfo" id="fileInfo" aria-live="polite">No file open.</p>
+      <span class="status-badge" id="saveStatus" aria-live="polite">No workbook open</span>
+    </div>
     <input type="file" id="fileInput" accept=".xlsx" hidden>
   </header>
 
@@ -33,31 +42,34 @@
         <h2>Enter a box</h2>
       <fieldset id="fields">
         <div class="fields">
+          <h3 class="field-section-title full">Company and product</h3>
           <div>
             <label for="company">COMPANY</label>
-            <select id="company"></select>
+            <select id="company" required></select>
           </div>
           <div>
             <label for="product">PRODUCT</label>
-            <select id="product"></select>
+            <select id="product" required></select>
             <div class="hint">Products load automatically for the selected company.</div>
             <input id="productNew" type="text" placeholder="Type new product name" hidden style="margin-top:6px">
           </div>
+          <h3 class="field-section-title full">Box dimensions</h3>
           <div>
             <label for="len">LENGTH</label>
-            <input id="len" type="number" inputmode="decimal" min="0" step="any">
+            <input id="len" type="number" inputmode="decimal" min="0" step="any" required>
           </div>
           <div>
             <label for="wid">WIDTH</label>
-            <input id="wid" type="number" inputmode="decimal" min="0" step="any">
+            <input id="wid" type="number" inputmode="decimal" min="0" step="any" required>
           </div>
           <div>
             <label for="hgt">HEIGHT</label>
-            <input id="hgt" type="number" inputmode="decimal" min="0" step="any">
+            <input id="hgt" type="number" inputmode="decimal" min="0" step="any" required>
           </div>
+          <h3 class="field-section-title full">Board construction</h3>
           <div>
             <label for="ply">NO OF PLY</label>
-            <select id="ply">
+            <select id="ply" required>
               <option value="">Select</option>
               <option value="3">3</option>
               <option value="5">5</option>
@@ -151,7 +163,7 @@
           </div>
           <div>
             <label for="qty">QTY REG</label>
-            <input id="qty" type="number" inputmode="decimal" min="1" step="any" value="1">
+            <input id="qty" type="number" inputmode="decimal" min="1" step="any" value="1" required>
             <div class="hint">Minimum 1</div>
           </div>
         </div>
@@ -187,17 +199,32 @@
         <h2 id="tblHead">Entries (<span id="count">0</span>)</h2>
         <div class="table-tools">
           <input id="filter" type="search" placeholder="Filter by company or product" aria-label="Filter entries">
+          <details class="column-chooser">
+            <summary>Columns</summary>
+            <div class="column-options" id="columnOptions">
+              <label><input type="checkbox" data-column-toggle="lw" checked> L+W</label>
+              <label><input type="checkbox" data-column-toggle="dockle" checked> Dockle</label>
+              <label><input type="checkbox" data-column-toggle="cut" checked> Cutting size</label>
+              <label><input type="checkbox" data-column-toggle="rest" checked> Rest</label>
+              <label><input type="checkbox" data-column-toggle="restTotal" checked> Total rest</label>
+              <label><input type="checkbox" data-column-toggle="gsm" checked> Total GSM</label>
+              <label><input type="checkbox" data-column-toggle="box" checked> Box weight</label>
+              <label><input type="checkbox" data-column-toggle="reelReg" checked> Reel reg</label>
+              <label><input type="checkbox" data-column-toggle="reelW" checked> Reel weight</label>
+            </div>
+          </details>
         </div>
       </div>
       <div class="table-scroll">
-        <table>
+        <table id="entryTable">
           <thead>
             <tr>
               <th>COMPANY</th><th>PRODUCT</th><th>LENGTH</th><th>WIDTH</th><th>HEIGHT</th>
-              <th>L+W</th><th>DOCKLE</th><th>CUTTING SIZE</th><th>NO OF PLY</th><th>TOP</th>
+              <th data-column="lw">L+W</th><th data-column="dockle">DOCKLE</th><th data-column="cut">CUTTING SIZE</th><th>NO OF PLY</th><th>TOP</th>
               <th>LINER1</th><th>FLUTE1</th><th>LINER2</th><th>FLUTE2</th><th>LINER3</th><th>FLUTE3</th>
-              <th>REST</th><th>TOTAL REST</th><th>TOTAL GSM</th><th>BOX WEIGHT</th><th>RELL REG</th>
-              <th>REEL WEIGHT</th><th>QTY REG</th><th></th>
+              <th data-column="rest">REST</th><th data-column="restTotal">TOTAL REST</th><th data-column="gsm">TOTAL GSM</th>
+              <th data-column="box">BOX WEIGHT</th><th data-column="reelReg">RELL REG</th>
+              <th data-column="reelW">REEL WEIGHT</th><th>QTY REG</th><th></th>
             </tr>
           </thead>
           <tbody id="rows"></tbody>
@@ -209,9 +236,12 @@
 
   <section id="companyPanel" role="tabpanel" aria-labelledby="companyTab" hidden>
   <section class="card table-card" aria-labelledby="compHead">
-    <div class="table-head" style="padding:0">
+    <div class="table-head">
       <h2 id="compHead">Companies (<span id="ccount">0</span>)</h2>
-      <button type="button" class="primary" data-open-company disabled>+ Add company</button>
+      <div class="table-tools">
+        <input id="companyFilter" type="search" placeholder="Search companies" aria-label="Search companies">
+        <button type="button" class="primary" data-open-company disabled>+ Add company</button>
+      </div>
     </div>
     <div class="table-scroll" style="padding-top:12px">
       <table>
@@ -261,6 +291,12 @@
   </dialog>
 
   <p class="note">Check: entering LENGTH 390, WIDTH 305, HEIGHT 260, TOP 150, NO OF PLY 5 and the liner and flute values gives the REST shown in the results. In Chrome or Edge, adds save straight into the file. Edits and removals need Save to Excel.</p>
+
+  <div class="undo-notice" id="undoNotice" role="status" aria-live="polite" hidden>
+    <span id="undoText"></span>
+    <button type="button" id="undoBtn">Undo</button>
+    <button type="button" id="undoDismiss">Dismiss</button>
+  </div>
 
 </div>
 
