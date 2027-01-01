@@ -1,0 +1,15 @@
+{
+  "name": "box-reel-calculator",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Offline box and reel calculator that saves to an Excel file and Google Drive",
+  "scripts": {
+    "serve": "node scripts/serve.js",
+    "build": "node scripts/build.js",
+    "test": "node scripts/build.js && node --test tests/core.test.js tests/ui.test.js",
+    "deploy": "npm run build && node scripts/prepare-deploy.js && vercel deploy --prod deploy"
+  },
+  "devDependencies": {
+    "jsdom": "^24.1.0"
+  }
+}
