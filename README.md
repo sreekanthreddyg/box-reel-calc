@@ -39,7 +39,7 @@ One-time setup:
 2. Run `vercel login` and finish sign-in in the browser.
 3. Run `vercel link` in this folder and choose the existing **box-and-reel-calculator** project, so the web address stays the same.
 
-Each time you change the app, run `npm run deploy`. It builds the page, copies it to `deploy/index.html`, and uploads it to Vercel. The command prints the live address when it finishes.
+Each time you change the app, run `npm run deploy`. It builds the page, copies it to `deploy/index.html`, and uploads it to Vercel. The command prints the live address when it finishes. Vercel Git deployments use `vercel.json` to run the same build and serve `deploy/`.
 
 ## Run the tests
 
