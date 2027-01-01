@@ -64,3 +64,27 @@ test('opens the legacy file and adds a new 3 ply entry', async () => {
   assert.equal(d.getElementById('entryPanel').hidden, false);
   w.close();
 });
+
+test('walkthrough guides through company setup and entry creation', () => {
+  const { w, d } = openPage();
+  assert.equal(d.querySelector('summary'), null);
+  d.getElementById('walkthroughBtn').click();
+  assert.equal(d.getElementById('walkthroughTitle').textContent, 'Start with a workbook');
+  assert.equal(d.querySelectorAll('.walkthrough-target').length, 2);
+
+  d.getElementById('walkthroughNext').click();
+  assert.equal(d.getElementById('walkthroughTitle').textContent, 'Add your company');
+  assert.equal(d.getElementById('companyPanel').hidden, false);
+
+  d.getElementById('walkthroughNext').click();
+  assert.equal(d.getElementById('walkthroughTitle').textContent, 'Choose a company and product');
+  assert.equal(d.getElementById('entryPanel').hidden, false);
+
+  d.getElementById('walkthroughNext').click();
+  d.getElementById('walkthroughNext').click();
+  assert.equal(d.getElementById('walkthroughNext').textContent, 'Finish');
+  d.getElementById('walkthroughNext').click();
+  assert.equal(d.getElementById('walkthroughDialog').hasAttribute('open'), false);
+  assert.equal(d.querySelectorAll('.walkthrough-target').length, 0);
+  w.close();
+});

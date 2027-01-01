@@ -17,20 +17,11 @@
       <button type="button" id="newBtn">New file</button>
       <button type="button" id="saveBtn" disabled>Save to Excel</button>
       <button type="button" id="driveSaveBtn" disabled>Save to Google Drive</button>
+      <button type="button" id="walkthroughBtn">Walkthrough</button>
     </div>
     <p class="fileinfo" id="fileInfo" aria-live="polite">No file open.</p>
     <input type="file" id="fileInput" accept=".xlsx" hidden>
   </header>
-
-  <details class="card" open style="margin-top:14px">
-    <summary><strong>Getting started</strong></summary>
-    <ol class="steps">
-      <li>Open your Excel file, or start a new one.</li>
-      <li>Open the <strong>Companies</strong> tab and choose <strong>+ Add company</strong>.</li>
-      <li>Choose a company and product, fill in the box sizes, and choose <strong>Add entry</strong>.</li>
-      <li>New entries save to your file automatically. Use <strong>Save</strong> after you edit or remove a row.</li>
-    </ol>
-  </details>
 
   <div class="tabs" role="tablist" aria-label="Calculator sections">
     <button type="button" class="tab active" id="entryTab" role="tab" aria-selected="true" aria-controls="entryPanel">Add entry</button>
@@ -268,6 +259,17 @@
       </fieldset>
       <div class="msg" id="cmsg" aria-live="polite"></div>
     </form>
+  </dialog>
+
+  <dialog id="walkthroughDialog" class="walkthrough" aria-labelledby="walkthroughTitle">
+    <p class="walkthrough-progress" id="walkthroughProgress" aria-live="polite"></p>
+    <h2 id="walkthroughTitle"></h2>
+    <p id="walkthroughText"></p>
+    <div class="actions">
+      <button type="button" id="walkthroughBack">Back</button>
+      <button type="button" class="primary" id="walkthroughNext">Next</button>
+      <button type="button" id="walkthroughClose">Close</button>
+    </div>
   </dialog>
 
   <p class="note">Check: entering LENGTH 390, WIDTH 305, HEIGHT 260, TOP 150, NO OF PLY 5 and the liner and flute values gives the REST shown in the results. In Chrome or Edge, adds save straight into the file. Edits and removals need Save to Excel.</p>
