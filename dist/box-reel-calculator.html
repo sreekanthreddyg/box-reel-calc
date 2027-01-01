@@ -69,12 +69,6 @@ tr.editing td { background: var(--input); }
 .note { font-size: 12px; color: var(--muted); margin-top: 12px; }
 dialog { background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 10px; padding: 18px; width: min(520px, 92vw); }
 dialog::backdrop { background: rgba(0, 0, 0, .45); }
-dialog.walkthrough { max-height: 85vh; overflow: auto; }
-dialog.walkthrough::backdrop { background: rgba(0, 0, 0, .24); }
-.walkthrough-progress { color: var(--accent); font-size: 12px; font-weight: bold; margin: 0 0 6px; }
-.walkthrough h2 { color: var(--text); font-size: 17px; letter-spacing: 0; margin: 0 0 8px; text-transform: none; }
-.walkthrough p:not(.walkthrough-progress) { margin: 0; }
-.walkthrough-target { outline: 3px solid var(--accent); outline-offset: 3px; border-radius: 6px; }
 input, select, textarea { font-size: 16px; min-height: 44px; }
 button { min-height: 44px; }
 .toolbar button { flex: 1 1 auto; }
@@ -100,7 +94,6 @@ button { min-height: 44px; }
       <button type="button" id="newBtn">New file</button>
       <button type="button" id="saveBtn" disabled>Save to Excel</button>
       <button type="button" id="driveSaveBtn" disabled>Save to Google Drive</button>
-      <button type="button" id="walkthroughBtn">Walkthrough</button>
     </div>
     <p class="fileinfo" id="fileInfo" aria-live="polite">No file open.</p>
     <input type="file" id="fileInput" accept=".xlsx" hidden>
@@ -342,17 +335,6 @@ button { min-height: 44px; }
       </fieldset>
       <div class="msg" id="cmsg" aria-live="polite"></div>
     </form>
-  </dialog>
-
-  <dialog id="walkthroughDialog" class="walkthrough" aria-labelledby="walkthroughTitle">
-    <p class="walkthrough-progress" id="walkthroughProgress" aria-live="polite"></p>
-    <h2 id="walkthroughTitle"></h2>
-    <p id="walkthroughText"></p>
-    <div class="actions">
-      <button type="button" id="walkthroughBack">Back</button>
-      <button type="button" class="primary" id="walkthroughNext">Next</button>
-      <button type="button" id="walkthroughClose">Close</button>
-    </div>
   </dialog>
 
   <p class="note">Check: entering LENGTH 390, WIDTH 305, HEIGHT 260, TOP 150, NO OF PLY 5 and the liner and flute values gives the REST shown in the results. In Chrome or Edge, adds save straight into the file. Edits and removals need Save to Excel.</p>
@@ -645,19 +627,6 @@ var fileName = '';
 var localName = '';      // name of the local file this page can write to ('' if none)
 var dirty = false;      // unsaved changes
 var editIndex = null;   // index of the row being edited, or null when adding
-var walkthroughIndex = 0;
-var walkthroughSteps = [
-  { title: 'Start with a workbook', text: 'Open an existing Excel file or choose New file. Company and entry controls become available after a workbook is open.',
-    targets: ['#openBtn', '#newBtn'] },
-  { title: 'Add your company', text: 'Open the Companies tab and choose + Add company. Enter the company details; it will be selected for your entries.',
-    tab: 'company', targets: ['#companyTab', '[data-open-company]'] },
-  { title: 'Choose a company and product', text: 'Back on Add entry, choose a company. Its products load automatically. Choose + New product to add a product name.',
-    tab: 'entry', targets: ['#company', '#product'] },
-  { title: 'Enter the box details', text: 'Fill in the dimensions, ply, top, liner and flute values, and quantity. The calculated results update as you go.',
-    targets: ['#fields', '#resHead'] },
-  { title: 'Add and save entries', text: 'Choose Add entry. New rows save automatically when possible. After editing or removing a row, choose Save to Excel or Save to Google Drive.',
-    targets: ['#addBtn', '#saveBtn', '#driveSaveBtn'] }
-];
 
 function fmt(x) {
   if (x === null || x === undefined || !isFinite(x)) return '–';
@@ -1412,19 +1381,6 @@ $('company').addEventListener('change', function () {
 });
 $('entryTab').addEventListener('click', function () { selectTab('entry'); });
 $('companyTab').addEventListener('click', function () { selectTab('company'); });
-$('walkthroughBtn').addEventListener('click', openWalkthrough);
-$('walkthroughBack').addEventListener('click', function () {
-  if (walkthroughIndex > 0) { walkthroughIndex--; renderWalkthroughStep(); }
-});
-$('walkthroughNext').addEventListener('click', function () {
-  if (walkthroughIndex === walkthroughSteps.length - 1) closeWalkthrough();
-  else { walkthroughIndex++; renderWalkthroughStep(); }
-});
-$('walkthroughClose').addEventListener('click', closeWalkthrough);
-$('walkthroughDialog').addEventListener('cancel', function (e) {
-  e.preventDefault();
-  closeWalkthrough();
-});
 $('product').addEventListener('change', function () {
   var p = $('product').value;
   resetEntryFields();
@@ -1442,42 +1398,6 @@ function selectTab(name) {
   $('companyTab').classList.toggle('active', !entrySelected);
   $('companyTab').setAttribute('aria-selected', String(!entrySelected));
   $('companyPanel').hidden = entrySelected;
-}
-
-function openWalkthrough() {
-  walkthroughIndex = 0;
-  var dialog = $('walkthroughDialog');
-  if (typeof dialog.showModal === 'function') dialog.showModal();
-  else dialog.setAttribute('open', '');
-  renderWalkthroughStep();
-}
-
-function renderWalkthroughStep() {
-  var step = walkthroughSteps[walkthroughIndex];
-  if (step.tab) selectTab(step.tab);
-  document.querySelectorAll('.walkthrough-target').forEach(function (el) {
-    el.classList.remove('walkthrough-target');
-  });
-  step.targets.forEach(function (selector) {
-    var el = document.querySelector(selector);
-    if (el) el.classList.add('walkthrough-target');
-  });
-  $('walkthroughProgress').textContent = 'Step ' + (walkthroughIndex + 1) + ' of ' + walkthroughSteps.length;
-  $('walkthroughTitle').textContent = step.title;
-  $('walkthroughText').textContent = step.text;
-  $('walkthroughBack').disabled = walkthroughIndex === 0;
-  $('walkthroughNext').textContent = walkthroughIndex === walkthroughSteps.length - 1 ? 'Finish' : 'Next';
-  var target = document.querySelector(step.targets[0]);
-  if (target && typeof target.scrollIntoView === 'function') target.scrollIntoView({ behavior: 'smooth', block: 'center' });
-}
-
-function closeWalkthrough() {
-  document.querySelectorAll('.walkthrough-target').forEach(function (el) {
-    el.classList.remove('walkthrough-target');
-  });
-  var dialog = $('walkthroughDialog');
-  if (typeof dialog.close === 'function') dialog.close();
-  else dialog.removeAttribute('open');
 }
 
 buildProducts('', '');

@@ -15,19 +15,6 @@ var fileName = '';
 var localName = '';      // name of the local file this page can write to ('' if none)
 var dirty = false;      // unsaved changes
 var editIndex = null;   // index of the row being edited, or null when adding
-var walkthroughIndex = 0;
-var walkthroughSteps = [
-  { title: 'Start with a workbook', text: 'Open an existing Excel file or choose New file. Company and entry controls become available after a workbook is open.',
-    targets: ['#openBtn', '#newBtn'] },
-  { title: 'Add your company', text: 'Open the Companies tab and choose + Add company. Enter the company details; it will be selected for your entries.',
-    tab: 'company', targets: ['#companyTab', '[data-open-company]'] },
-  { title: 'Choose a company and product', text: 'Back on Add entry, choose a company. Its products load automatically. Choose + New product to add a product name.',
-    tab: 'entry', targets: ['#company', '#product'] },
-  { title: 'Enter the box details', text: 'Fill in the dimensions, ply, top, liner and flute values, and quantity. The calculated results update as you go.',
-    targets: ['#fields', '#resHead'] },
-  { title: 'Add and save entries', text: 'Choose Add entry. New rows save automatically when possible. After editing or removing a row, choose Save to Excel or Save to Google Drive.',
-    targets: ['#addBtn', '#saveBtn', '#driveSaveBtn'] }
-];
 
 function fmt(x) {
   if (x === null || x === undefined || !isFinite(x)) return '–';
@@ -782,19 +769,6 @@ $('company').addEventListener('change', function () {
 });
 $('entryTab').addEventListener('click', function () { selectTab('entry'); });
 $('companyTab').addEventListener('click', function () { selectTab('company'); });
-$('walkthroughBtn').addEventListener('click', openWalkthrough);
-$('walkthroughBack').addEventListener('click', function () {
-  if (walkthroughIndex > 0) { walkthroughIndex--; renderWalkthroughStep(); }
-});
-$('walkthroughNext').addEventListener('click', function () {
-  if (walkthroughIndex === walkthroughSteps.length - 1) closeWalkthrough();
-  else { walkthroughIndex++; renderWalkthroughStep(); }
-});
-$('walkthroughClose').addEventListener('click', closeWalkthrough);
-$('walkthroughDialog').addEventListener('cancel', function (e) {
-  e.preventDefault();
-  closeWalkthrough();
-});
 $('product').addEventListener('change', function () {
   var p = $('product').value;
   resetEntryFields();
@@ -812,42 +786,6 @@ function selectTab(name) {
   $('companyTab').classList.toggle('active', !entrySelected);
   $('companyTab').setAttribute('aria-selected', String(!entrySelected));
   $('companyPanel').hidden = entrySelected;
-}
-
-function openWalkthrough() {
-  walkthroughIndex = 0;
-  var dialog = $('walkthroughDialog');
-  if (typeof dialog.showModal === 'function') dialog.showModal();
-  else dialog.setAttribute('open', '');
-  renderWalkthroughStep();
-}
-
-function renderWalkthroughStep() {
-  var step = walkthroughSteps[walkthroughIndex];
-  if (step.tab) selectTab(step.tab);
-  document.querySelectorAll('.walkthrough-target').forEach(function (el) {
-    el.classList.remove('walkthrough-target');
-  });
-  step.targets.forEach(function (selector) {
-    var el = document.querySelector(selector);
-    if (el) el.classList.add('walkthrough-target');
-  });
-  $('walkthroughProgress').textContent = 'Step ' + (walkthroughIndex + 1) + ' of ' + walkthroughSteps.length;
-  $('walkthroughTitle').textContent = step.title;
-  $('walkthroughText').textContent = step.text;
-  $('walkthroughBack').disabled = walkthroughIndex === 0;
-  $('walkthroughNext').textContent = walkthroughIndex === walkthroughSteps.length - 1 ? 'Finish' : 'Next';
-  var target = document.querySelector(step.targets[0]);
-  if (target && typeof target.scrollIntoView === 'function') target.scrollIntoView({ behavior: 'smooth', block: 'center' });
-}
-
-function closeWalkthrough() {
-  document.querySelectorAll('.walkthrough-target').forEach(function (el) {
-    el.classList.remove('walkthrough-target');
-  });
-  var dialog = $('walkthroughDialog');
-  if (typeof dialog.close === 'function') dialog.close();
-  else dialog.removeAttribute('open');
 }
 
 buildProducts('', '');
