@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Box Parameter Calculator</title>
+<link rel="stylesheet" href="src/styles.css">
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Box Parameter Calculator</h1>
+    <p class="sub">Calculates the box values only. Nothing is saved on this page. Use the entry page to save boxes to Excel or Google Drive.</p>
+    <div class="toolbar">
+      <a class="button-link" href="index.html">Go to entry page</a>
+      <button type="button" id="clearBtn">Clear</button>
+    </div>
+  </header>
+
+  <div class="grid">
+    <form class="card" id="calcForm" autocomplete="off">
+      <h2>Box values</h2>
+      <div class="fields">
+        <div>
+          <label for="len">LENGTH</label>
+          <input id="len" type="number" inputmode="decimal" min="0" step="any">
+        </div>
+        <div>
+          <label for="wid">WIDTH</label>
+          <input id="wid" type="number" inputmode="decimal" min="0" step="any">
+        </div>
+        <div>
+          <label for="hgt">HEIGHT</label>
+          <input id="hgt" type="number" inputmode="decimal" min="0" step="any">
+        </div>
+        <div>
+          <label for="ply">NO OF PLY</label>
+          <select id="ply">
+            <option value="">Select</option>
+            <option value="3">3</option>
+            <option value="5">5</option>
+            <option value="7">7</option>
+          </select>
+        </div>
+        <div>
+          <label for="top">TOP</label>
+          <select id="top">
+            <option value="120">120</option>
+            <option value="140">140</option>
+            <option value="150" selected>150</option>
+            <option value="180">180</option>
+            <option value="200">200</option>
+            <option value="220">220</option>
+            <option value="230">230</option>
+            <option value="250">250</option>
+          </select>
+        </div>
+        <div class="pair" id="row1">
+          <div>
+            <label for="lin1">LINER1</label>
+            <select id="lin1"></select>
+          </div>
+          <div>
+            <label for="flu1">FLUTE1</label>
+            <select id="flu1"></select>
+          </div>
+        </div>
+        <div class="pair" id="row2" hidden>
+          <div>
+            <label for="lin2">LINER2</label>
+            <select id="lin2"></select>
+          </div>
+          <div>
+            <label for="flu2">FLUTE2</label>
+            <select id="flu2"></select>
+          </div>
+        </div>
+        <div class="pair" id="row3" hidden>
+          <div>
+            <label for="lin3">LINER3</label>
+            <select id="lin3"></select>
+          </div>
+          <div>
+            <label for="flu3">FLUTE3</label>
+            <select id="flu3"></select>
+          </div>
+        </div>
+        <div>
+          <label for="qty">QTY REG</label>
+          <input id="qty" type="number" inputmode="decimal" min="1" step="any" value="1">
+          <div class="hint">Minimum 1</div>
+        </div>
+      </div>
+    </form>
+
+    <section class="card" aria-labelledby="resHead">
+      <h2 id="resHead">Results</h2>
+      <dl>
+        <dt>L+W</dt><dd id="r_lw">–</dd>
+        <dt>DOCKLE</dt><dd id="r_dockle">–</dd>
+        <dt>CUTTING SIZE</dt><dd id="r_cut">–</dd>
+        <dt>REST</dt><dd id="r_rest">–</dd>
+        <dt>TOTAL REST</dt><dd id="r_restTotal">–</dd>
+        <dt>TOTAL GSM</dt><dd id="r_gsm">–</dd>
+        <dt class="key">BOX WEIGHT</dt><dd class="key" id="r_box">–</dd>
+        <dt>RELL REG</dt><dd id="r_reelreg">–</dd>
+        <dt class="key">REEL WEIGHT</dt><dd class="key" id="r_reelw">–</dd>
+      </dl>
+      <p class="note">Liner and flute values default to 120. Results appear once LENGTH, WIDTH, HEIGHT, and QTY REG are filled in and NO OF PLY is chosen.</p>
+    </section>
+  </div>
+</div>
+
+<script src="src/core.js"></script>
+<script>window.CALC_PREFIX = '';</script>
+<script src="src/calculator.js"></script>
+</body>
+</html>

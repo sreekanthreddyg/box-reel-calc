@@ -1,0 +1,380 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Box and Reel Calculator</title>
+<link rel="stylesheet" href="src/styles.css">
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Box and Reel Calculator</h1>
+    <p class="sub">Works without internet. Entries are saved in an Excel file on your computer, and can also be saved to Google Drive.</p>
+    <div class="toolbar">
+      <button type="button" class="primary" id="openBtn">Open Excel file</button>
+      <button type="button" id="driveOpenBtn">Open from Google Drive</button>
+      <button type="button" id="newBtn">New file</button>
+      <button type="button" id="saveBtn" disabled>Save to Excel</button>
+      <button type="button" id="driveSaveBtn" disabled>Save to Google Drive</button>
+    </div>
+    <p class="fileinfo" id="fileInfo" aria-live="polite">No file open.</p>
+    <p class="msg" id="msg" aria-live="polite"></p>
+    <input type="file" id="fileInput" accept=".xlsx" hidden>
+  </header>
+
+  <nav class="tabs" role="tablist" aria-label="Sections">
+    <button type="button" role="tab" class="tab" data-tab="entry" aria-selected="true">Enter box</button>
+    <button type="button" role="tab" class="tab" data-tab="masters" aria-selected="false">Companies &amp; products</button>
+    <button type="button" role="tab" class="tab" data-tab="calc" aria-selected="false">Box parameters</button>
+  </nav>
+
+  <section id="tabEntry">
+    <details class="card" open style="margin-top:14px">
+      <summary><strong>Getting started</strong></summary>
+      <ol class="steps">
+        <li>Open your Excel file, or start a new one.</li>
+        <li>Add companies and products in the <strong>Companies &amp; products</strong> tab.</li>
+        <li>Choose a product. Its company is filled in automatically. Enter the box sizes and choose <strong>Add entry</strong>.</li>
+        <li>New entries save automatically. Use <strong>Save to Excel</strong> after you edit or remove a row.</li>
+      </ol>
+    </details>
+
+    <div class="grid">
+      <form class="card" id="entryForm" autocomplete="off">
+        <h2>Enter a box</h2>
+        <fieldset id="fields">
+          <div class="fields">
+            <div>
+              <label for="product">PRODUCT</label>
+              <select id="product"></select>
+            </div>
+            <div>
+              <label for="company">COMPANY (filled in automatically)</label>
+              <input id="company" readonly tabindex="-1" placeholder="Choose a product">
+            </div>
+            <div>
+              <label for="len">LENGTH</label>
+              <input id="len" type="number" inputmode="decimal" min="0" step="any">
+            </div>
+            <div>
+              <label for="wid">WIDTH</label>
+              <input id="wid" type="number" inputmode="decimal" min="0" step="any">
+            </div>
+            <div>
+              <label for="hgt">HEIGHT</label>
+              <input id="hgt" type="number" inputmode="decimal" min="0" step="any">
+            </div>
+            <div>
+              <label for="ply">NO OF PLY</label>
+              <select id="ply">
+                <option value="">Select</option>
+                <option value="3">3</option>
+                <option value="5">5</option>
+                <option value="7">7</option>
+              </select>
+            </div>
+            <div>
+              <label for="top">TOP</label>
+              <select id="top">
+                <option value="120">120</option>
+                <option value="140">140</option>
+                <option value="150" selected>150</option>
+                <option value="180">180</option>
+                <option value="200">200</option>
+                <option value="220">220</option>
+                <option value="230">230</option>
+                <option value="250">250</option>
+              </select>
+            </div>
+            <div class="pair" id="row1">
+              <div>
+                <label for="lin1">LINER1</label>
+                <select id="lin1"></select>
+              </div>
+              <div>
+                <label for="flu1">FLUTE1</label>
+                <select id="flu1"></select>
+              </div>
+            </div>
+            <div class="pair" id="row2" hidden>
+              <div>
+                <label for="lin2">LINER2</label>
+                <select id="lin2"></select>
+              </div>
+              <div>
+                <label for="flu2">FLUTE2</label>
+                <select id="flu2"></select>
+              </div>
+            </div>
+            <div class="pair" id="row3" hidden>
+              <div>
+                <label for="lin3">LINER3</label>
+                <select id="lin3"></select>
+              </div>
+              <div>
+                <label for="flu3">FLUTE3</label>
+                <select id="flu3"></select>
+              </div>
+            </div>
+            <div>
+              <label for="qty">QTY REG</label>
+              <input id="qty" type="number" inputmode="decimal" min="1" step="any" value="1">
+              <div class="hint">Minimum 1</div>
+            </div>
+          </div>
+          <div class="actions">
+            <button type="submit" class="primary" id="addBtn" disabled>Add entry</button>
+            <button type="button" id="cancelBtn" hidden>Cancel edit</button>
+            <button type="button" id="clearBtn">Clear form</button>
+          </div>
+        </fieldset>
+      </form>
+
+      <section class="card" aria-labelledby="resHead">
+        <h2 id="resHead">Calculated results</h2>
+        <dl>
+          <dt>L+W</dt><dd id="r_lw">–</dd>
+          <dt>DOCKLE</dt><dd id="r_dockle">–</dd>
+          <dt>CUTTING SIZE</dt><dd id="r_cut">–</dd>
+          <dt>TOP</dt><dd id="r_top">–</dd>
+          <dt>REST</dt><dd id="r_restonly">–</dd>
+          <dt>TOTAL REST</dt><dd id="r_rest">–</dd>
+          <dt>TOTAL GSM</dt><dd id="r_gsm">–</dd>
+          <dt class="key">BOX WEIGHT</dt><dd class="key" id="r_box">–</dd>
+          <dt>RELL REG</dt><dd id="r_reelreg">–</dd>
+          <dt class="key">REEL WEIGHT</dt><dd class="key" id="r_reelw">–</dd>
+        </dl>
+        <p class="note">REST is calculated from the liner and flute values for the chosen number of ply. Results appear once every field is filled in.</p>
+      </section>
+    </div>
+
+    <section class="card table-card" aria-labelledby="tblHead">
+      <div class="table-head">
+        <h2 id="tblHead">Entries (<span id="count">0</span>)</h2>
+        <div class="table-tools">
+          <input id="filter" type="search" placeholder="Filter by company or product" aria-label="Filter entries">
+        </div>
+      </div>
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>COMPANY</th><th>PRODUCT</th><th>LENGTH</th><th>WIDTH</th><th>HEIGHT</th>
+              <th>L+W</th><th>DOCKLE</th><th>CUTTING SIZE</th><th>NO OF PLY</th><th>TOP</th>
+              <th>LINER1</th><th>FLUTE1</th><th>LINER2</th><th>FLUTE2</th><th>LINER3</th><th>FLUTE3</th>
+              <th>REST</th><th>TOTAL REST</th><th>TOTAL GSM</th><th>BOX WEIGHT</th><th>RELL REG</th>
+              <th>REEL WEIGHT</th><th>QTY REG</th><th></th>
+            </tr>
+          </thead>
+          <tbody id="rows"></tbody>
+        </table>
+        <div class="empty" id="empty">Open an Excel file or start a new one to begin.</div>
+      </div>
+    </section>
+
+    <p class="note">In Chrome or Edge, new entries save straight into the file. Edits and removals need Save to Excel.</p>
+  </section>
+
+  <section id="tabMasters" hidden>
+    <div class="grid">
+      <form class="card" id="companyForm" autocomplete="off">
+        <h2>Add company</h2>
+        <fieldset id="cfields">
+          <div class="fields">
+            <div class="full">
+              <label for="cname">COMPANY NAME *</label>
+              <input id="cname" type="text" required>
+            </div>
+            <div class="full">
+              <label for="caddr">ADDRESS *</label>
+              <textarea id="caddr" rows="2" required></textarea>
+            </div>
+            <div class="full">
+              <label for="cship">SHIPPING ADDRESS (optional)</label>
+              <textarea id="cship" rows="2"></textarea>
+            </div>
+            <div>
+              <label for="cgst">GST NO *</label>
+              <input id="cgst" type="text" maxlength="15" required>
+            </div>
+            <div>
+              <label for="cphone">PHONE NO *</label>
+              <input id="cphone" type="tel" inputmode="tel" required>
+            </div>
+          </div>
+          <div class="actions">
+            <button type="submit" class="primary" id="addCompanyBtn">Save company</button>
+          </div>
+        </fieldset>
+        <div class="msg" id="cmsg" aria-live="polite"></div>
+      </form>
+
+      <section class="card" aria-labelledby="compHead">
+        <h2 id="compHead">Companies (<span id="ccount">0</span>)</h2>
+        <div class="table-scroll" style="padding-top:12px">
+          <table>
+            <thead>
+              <tr><th>COMPANY NAME</th><th>ADDRESS</th><th>SHIPPING ADDRESS</th><th>GST NO</th><th>PHONE NO</th><th></th></tr>
+            </thead>
+            <tbody id="companyRows"></tbody>
+          </table>
+          <div class="empty" id="companyEmpty"></div>
+        </div>
+      </section>
+    </div>
+
+    <div class="grid" style="margin-top:16px">
+      <form class="card" id="productForm" autocomplete="off">
+        <h2>Add product</h2>
+        <fieldset id="pfields">
+          <div class="fields">
+            <div class="full">
+              <label for="pname">PRODUCT NAME *</label>
+              <input id="pname" type="text" required>
+            </div>
+            <div class="full">
+              <label for="pcompany">COMPANY *</label>
+              <select id="pcompany"></select>
+            </div>
+          </div>
+          <div class="actions">
+            <button type="submit" class="primary" id="addProductBtn">Save product</button>
+          </div>
+        </fieldset>
+        <div class="msg" id="pmsg" aria-live="polite"></div>
+      </form>
+
+      <section class="card" aria-labelledby="prodHead">
+        <h2 id="prodHead">Products (<span id="pcount">0</span>)</h2>
+        <div class="table-scroll" style="padding-top:12px">
+          <table>
+            <thead>
+              <tr><th>PRODUCT NAME</th><th>COMPANY</th><th></th></tr>
+            </thead>
+            <tbody id="productRows"></tbody>
+          </table>
+          <div class="empty" id="productEmpty"></div>
+        </div>
+      </section>
+    </div>
+  </section>
+
+  <section id="tabCalc" hidden>
+    <p class="sub">Calculates the box values only. Nothing is saved here.</p>
+    <div class="toolbar"><button type="button" id="bpclearBtn">Clear</button></div>
+  <div class="grid">
+    <form class="card" id="bpcalcForm" autocomplete="off">
+      <h2>Box values</h2>
+      <div class="fields">
+        <div>
+          <label for="bplen">LENGTH</label>
+          <input id="bplen" type="number" inputmode="decimal" min="0" step="any">
+        </div>
+        <div>
+          <label for="bpwid">WIDTH</label>
+          <input id="bpwid" type="number" inputmode="decimal" min="0" step="any">
+        </div>
+        <div>
+          <label for="bphgt">HEIGHT</label>
+          <input id="bphgt" type="number" inputmode="decimal" min="0" step="any">
+        </div>
+        <div>
+          <label for="bpply">NO OF PLY</label>
+          <select id="bpply">
+            <option value="">Select</option>
+            <option value="3">3</option>
+            <option value="5">5</option>
+            <option value="7">7</option>
+          </select>
+        </div>
+        <div>
+          <label for="bptop">TOP</label>
+          <select id="bptop">
+            <option value="120">120</option>
+            <option value="140">140</option>
+            <option value="150" selected>150</option>
+            <option value="180">180</option>
+            <option value="200">200</option>
+            <option value="220">220</option>
+            <option value="230">230</option>
+            <option value="250">250</option>
+          </select>
+        </div>
+        <div class="pair" id="bprow1">
+          <div>
+            <label for="bplin1">LINER1</label>
+            <select id="bplin1"></select>
+          </div>
+          <div>
+            <label for="bpflu1">FLUTE1</label>
+            <select id="bpflu1"></select>
+          </div>
+        </div>
+        <div class="pair" id="bprow2" hidden>
+          <div>
+            <label for="bplin2">LINER2</label>
+            <select id="bplin2"></select>
+          </div>
+          <div>
+            <label for="bpflu2">FLUTE2</label>
+            <select id="bpflu2"></select>
+          </div>
+        </div>
+        <div class="pair" id="bprow3" hidden>
+          <div>
+            <label for="bplin3">LINER3</label>
+            <select id="bplin3"></select>
+          </div>
+          <div>
+            <label for="bpflu3">FLUTE3</label>
+            <select id="bpflu3"></select>
+          </div>
+        </div>
+        <div>
+          <label for="bpqty">QTY REG</label>
+          <input id="bpqty" type="number" inputmode="decimal" min="1" step="any" value="1">
+          <div class="hint">Minimum 1</div>
+        </div>
+      </div>
+    </form>
+
+    <section class="card" aria-labelledby="resHead">
+      <h2 id="bpresHead">Results</h2>
+      <dl>
+        <dt>L+W</dt><dd id="bpr_lw">–</dd>
+        <dt>DOCKLE</dt><dd id="bpr_dockle">–</dd>
+        <dt>CUTTING SIZE</dt><dd id="bpr_cut">–</dd>
+        <dt>REST</dt><dd id="bpr_rest">–</dd>
+        <dt>TOTAL REST</dt><dd id="bpr_restTotal">–</dd>
+        <dt>TOTAL GSM</dt><dd id="bpr_gsm">–</dd>
+        <dt class="key">BOX WEIGHT</dt><dd class="key" id="bpr_box">–</dd>
+        <dt>RELL REG</dt><dd id="bpr_reelreg">–</dd>
+        <dt class="key">REEL WEIGHT</dt><dd class="key" id="bpr_reelw">–</dd>
+      </dl>
+      <p class="note">Liner and flute values default to 120. Results appear once LENGTH, WIDTH, HEIGHT, and QTY REG are filled in and NO OF PLY is chosen.</p>
+    </section>
+  </div>
+    <p class="note">Use the Enter box tab to save boxes to Excel or Google Drive.</p>
+  </section>
+
+  <details class="card" style="margin-top:16px">
+    <summary><strong>Google Drive setup (once)</strong></summary>
+    <ol class="steps">
+      <li>In Google Cloud Console, create a project and turn on the Google Drive API and the Google Picker API.</li>
+      <li>Create an OAuth client ID of type Web application. Add the web address where this page is hosted as an authorized JavaScript origin.</li>
+      <li>Create an API key and restrict it to the Google Picker API.</li>
+      <li>Paste the client ID and the API key into src/config.js, then host the page at that web address.</li>
+    </ol>
+    <p class="note">Google sign-in only works when the page is opened from its web address, not from a file on your computer. Working with files on this device always works, online or offline.</p>
+  </details>
+</div>
+
+<script src="vendor/xlsx.full.min.js"></script>
+<script src="src/config.js"></script>
+<script src="src/core.js"></script>
+<script src="src/ui.js"></script>
+<script>window.CALC_PREFIX = 'bp';</script>
+<script src="src/calculator.js"></script>
+</body>
+</html>

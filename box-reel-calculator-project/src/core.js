@@ -220,11 +220,49 @@ function applyCompanies(wb, companies) {
 
 // Replaces the first sheet with the given entries and writes the Companies sheet.
 // Other sheets in the workbook are kept.
-function applyEntries(wb, entries, companies) {
+function applyEntries(wb, entries, companies, products) {
   var name = wb.SheetNames.length ? wb.SheetNames[0] : SHEET_NAME;
   if (!wb.SheetNames.length) wb.SheetNames.push(name);
   wb.Sheets[name] = buildSheet(entries);
   applyCompanies(wb, companies || readCompanies(wb).companies);
+  applyProducts(wb, products || readProducts(wb).products);
+  return wb;
+}
+
+// ---- Product master: a third sheet named Products (each product belongs to one company) ----
+var PRODUCTS_SHEET = 'Products';
+var PRODUCT_HEADERS = ['PRODUCT NAME', 'COMPANY NAME'];
+
+function buildProductSheet(products) {
+  var ws = {};
+  PRODUCT_HEADERS.forEach(function (h, i) { ws['AB'[i] + '1'] = { t: 's', v: h }; });
+  products.forEach(function (p, i) {
+    var r = i + 2;
+    ws['A' + r] = { t: 's', v: p.name };
+    ws['B' + r] = { t: 's', v: p.company };
+  });
+  ws['!ref'] = 'A1:B' + (products.length + 1);
+  ws['!cols'] = [{ wch: 28 }, { wch: 28 }];
+  return ws;
+}
+
+function readProducts(wb) {
+  var ws = wb.Sheets[PRODUCTS_SHEET];
+  var out = [], skipped = 0;
+  if (!ws || !ws['!ref']) return { products: out, skipped: 0 };
+  var range = XLSX.utils.decode_range(ws['!ref']);
+  for (var r = 2; r <= range.e.r + 1; r++) {
+    var name = cellText(ws['A' + r]), company = cellText(ws['B' + r]);
+    if (!name && !company) continue;
+    if (!name || !company) { skipped++; continue; }
+    out.push({ name: name, company: company });
+  }
+  return { products: out, skipped: skipped };
+}
+
+function applyProducts(wb, products) {
+  wb.Sheets[PRODUCTS_SHEET] = buildProductSheet(products);
+  if (wb.SheetNames.indexOf(PRODUCTS_SHEET) === -1) wb.SheetNames.push(PRODUCTS_SHEET);
   return wb;
 }
 
